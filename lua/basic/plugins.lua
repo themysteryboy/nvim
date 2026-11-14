@@ -187,10 +187,17 @@ local plugins = {
         end,
     },
 
+    -- ==================== Treesitter ====================
+    {
+        "nvim-treesitter/nvim-treesitter",
+        lazy = false,
+        build = ":TSUpdate"
+    },
+
     -- ==================== Markdown Preview ====================
     {
         'MeanderingProgrammer/render-markdown.nvim',
-        dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.nvim' }, -- if you use the mini.nvim suite
+        dependencies = { 'nvim-mini/mini.nvim' }, -- if you use the mini.nvim suite
         -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.icons' },        -- if you use standalone mini plugins
         ---@module 'render-markdown'
         ---@type render.md.UserConfig

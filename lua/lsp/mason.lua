@@ -15,13 +15,13 @@ mason.setup()
 
 mason_lspconfig.setup({
     ensure_installed = {
-        "clangd", -- C/C++
+        "clangd",  -- C/C++
         "pyright", -- Python
-        "ts_ls", -- JavaScript/TS
-        "cssls", -- CSS
-        "html", -- HTML
-        "lua_ls", -- Lua
-        "gopls", -- Go
+        "ts_ls",   -- JavaScript/TS
+        "cssls",   -- CSS
+        "html",    -- HTML
+        "lua_ls",  -- Lua
+        "gopls",   -- Go
     },
     automatic_enable = false,
 })

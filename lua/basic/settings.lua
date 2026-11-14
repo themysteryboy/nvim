@@ -24,7 +24,6 @@ set noswapfile
 set clipboard=unnamedplus
 set nowrap
 set encoding=UTF-8
-set background=light
 syntax enable
 set termguicolors
 let $NVIM_TUI_ENABLE_TRUE_COLOR=1

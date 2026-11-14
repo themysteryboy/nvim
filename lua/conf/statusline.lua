@@ -41,7 +41,7 @@ require("lualine").setup({
       {
         "mode",
         fmt = function()
-          return "  RUI  "
+          return "  BIF  "
         end,
       },
     },
