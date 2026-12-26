@@ -19,7 +19,6 @@ local plugins = {
     -- ==================== Colorscheme ====================
     {
         "Mofiqul/vscode.nvim",
-        lazy = false,
         priority = 1000, -- default theme, load first
         config = function()
             require("vscode").setup({
@@ -35,13 +34,11 @@ local plugins = {
                     NvimTreeEndOfBuffer      = { fg = "#1A1F26" },
                 },
             })
-            -- vim.cmd.colorscheme("tokyonight")
             vim.cmd.colorscheme("vscode")
-            -- vim.cmd.colorscheme("kanagawa")
         end,
     },
-    { "rebelot/kanagawa.nvim", lazy = false, priority = 900 },
-    { "folke/tokyonight.nvim", lazy = false, priority = 900 },
+    { "rebelot/kanagawa.nvim", lazy = true },
+    { "folke/tokyonight.nvim", lazy = true },
 
     -- ==================== Files Tree ====================
     {
@@ -54,46 +51,67 @@ local plugins = {
     },
 
     -- ==================== LSP ====================
-    -- Loading sequence：lspconfig(50) -> mason(51) -> mason-lspconfig(52)
-    -- lsp/init.lua will load after mason-lspconfig loaded
-    { "neovim/nvim-lspconfig",   lazy = false },
-    { "williamboman/mason.nvim", lazy = false, priority = 51 },
+    -- Mason must put its binaries on PATH before the first FileType.
     {
         "williamboman/mason-lspconfig.nvim",
-        lazy = false,
-        priority = 52,
-        dependencies = { "williamboman/mason.nvim" },
+        dependencies = {
+            "williamboman/mason.nvim",
+            "neovim/nvim-lspconfig",
+            "hrsh7th/cmp-nvim-lsp",
+        },
         config = function()
-            require("lsp")
+            require("lsp.mason")
         end,
     },
     {
         "nvimdev/lspsaga.nvim",
-        lazy = false,
         config = function()
             require("conf.lspsaga")
         end,
     },
 
-    -- ==================== Completion ====================
-    { "hrsh7th/nvim-cmp",             lazy = false },
-    { "hrsh7th/cmp-buffer",           lazy = false },
-    { "hrsh7th/cmp-path",             lazy = false },
-    { "hrsh7th/cmp-cmdline",          lazy = false },
-    { "saadparwaiz1/cmp_luasnip",     lazy = false },
-    { "hrsh7th/cmp-nvim-lsp",         lazy = false },
-    { "hrsh7th/cmp-nvim-lua",         lazy = false },
-    { "onsails/lspkind-nvim",         lazy = false },
-    { "hrsh7th/cmp-calc",             lazy = false },
+    {
+        "folke/trouble.nvim",
+        cmd = "Trouble",
+        dependencies = { "nvim-tree/nvim-web-devicons" },
+        opts = function()
+            return require("conf.trouble")
+        end,
+        keys = {
+            { "<leader>xx", "<cmd>Trouble diagnostics toggle<CR>", desc = "Toggle diagnostics panel" },
+        },
+    },
 
-    -- ==================== Snippets ====================
-    { "L3MON4D3/LuaSnip",             lazy = false },
-    { "rafamadriz/friendly-snippets", lazy = false },
+    -- ==================== Completion ====================
+    {
+        "hrsh7th/nvim-cmp",
+        -- Warm up after the first frame, also cover immediate input.
+        event = { "VeryLazy", "InsertEnter", "CmdlineEnter" },
+        cmd = "CmpStatus",
+        dependencies = {
+            "hrsh7th/cmp-buffer",
+            "hrsh7th/cmp-path",
+            "hrsh7th/cmp-cmdline",
+            "hrsh7th/cmp-nvim-lua",
+            "hrsh7th/cmp-calc",
+            "saadparwaiz1/cmp_luasnip",
+            "L3MON4D3/LuaSnip",
+        },
+        config = function()
+            require("lsp.cmp")
+        end,
+    },
+    {
+        "L3MON4D3/LuaSnip",
+        cmd = { "LuaSnipUnlinkCurrent", "LuaSnipListAvailable" },
+        build = "make install_jsregexp",
+        dependencies = { "rafamadriz/friendly-snippets" },
+    },
+    { "onsails/lspkind-nvim", lazy = true },
 
     -- ==================== Bufferline ====================
     {
         "akinsho/bufferline.nvim",
-        lazy = false,
         dependencies = { "famiu/bufdelete.nvim", "nvim-tree/nvim-web-devicons" },
         config = function()
             require("conf.bufferline")
@@ -103,7 +121,6 @@ local plugins = {
     -- ==================== Statusline ====================
     {
         "nvim-lualine/lualine.nvim",
-        lazy = false,
         dependencies = { "nvim-tree/nvim-web-devicons" },
         config = function()
             require("conf.statusline")
@@ -113,7 +130,6 @@ local plugins = {
     -- ==================== Autopairs ====================
     {
         "windwp/nvim-autopairs",
-        lazy = false,
         config = function()
             require("nvim-autopairs").setup()
         end,
@@ -122,7 +138,6 @@ local plugins = {
     -- ==================== TODO Comment ====================
     {
         "folke/todo-comments.nvim",
-        lazy = false,
         config = function()
             require("conf.todo-comments")
         end,
@@ -132,26 +147,26 @@ local plugins = {
     -- 依赖 rg / fd：macOS 上用 brew 安装（brew install ripgrep fd），不再作为插件
     {
         "nvim-telescope/telescope.nvim",
-        lazy = false,
+        -- Keep the command and <Plug> mappings, load picker code on use.
         dependencies = { "nvim-lua/plenary.nvim" },
-        config = function()
-            require("conf.telescope")
-        end,
     },
 
-    -- ==================== Undo Tree ====================
+    -- Persistent undo is configured before any file is read.
     {
         "mbbill/undotree",
-        lazy = false,
-        config = function()
+        cmd = { "UndotreeToggle", "UndotreeHide", "UndotreeShow", "UndotreeFocus", "UndotreePersistUndo" },
+        init = function()
             require("conf.undotree")
         end,
     },
-
-    -- ==================== Terminal ====================
     {
         "akinsho/toggleterm.nvim",
-        lazy = false,
+        event = "TermOpen",
+        cmd = {
+            "TermSelect", "TermExec", "TermNew", "ToggleTerm", "ToggleTermToggleAll",
+            "ToggleTermSendVisualLines", "ToggleTermSendVisualSelection",
+            "ToggleTermSendCurrentLine", "ToggleTermSetName",
+        },
         config = function()
             require("conf.toggleterm")
         end,
@@ -160,19 +175,17 @@ local plugins = {
     -- ==================== Remember Last Open Location ====================
     {
         "ethanholz/nvim-lastplace",
-        lazy = false,
         config = function()
             require("conf.nvim-lastplace")
         end,
     },
 
     -- ==================== Color Highlighting（HEX Color blocks） ====================
-    { "RRethy/vim-hexokinase", lazy = false, build = "make hexokinase" },
+    { "RRethy/vim-hexokinase", build = "make hexokinase" },
 
     -- ==================== Indent line ====================
     {
         "lukas-reineke/indent-blankline.nvim",
-        lazy = false,
         config = function()
             require("conf.indent")
         end,
@@ -181,7 +194,6 @@ local plugins = {
     -- ==================== Search counting ====================
     {
         "kevinhwang91/nvim-hlslens",
-        lazy = false,
         config = function()
             require("conf.nvim-hlslens")
         end,
@@ -196,18 +208,17 @@ local plugins = {
 
     -- ==================== Markdown Preview ====================
     {
-        'MeanderingProgrammer/render-markdown.nvim',
-        dependencies = { 'nvim-mini/mini.nvim' }, -- if you use the mini.nvim suite
-        -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.icons' },        -- if you use standalone mini plugins
-        ---@module 'render-markdown'
-        ---@type render.md.UserConfig
-        opts = {},
+        "MeanderingProgrammer/render-markdown.nvim",
+        -- The plugin registers its own FileType callback and default settings.
+        dependencies = { "nvim-mini/mini.nvim" },
     },
 
     -- =================== Git Preview Line ======================
     {
         "lewis6991/gitsigns.nvim",
-    }
+        event = { "BufReadPre", "BufNewFile", "BufWritePre", "BufFilePost" },
+        cmd = "Gitsigns",
+    },
 }
 
 require("lazy").setup(plugins)

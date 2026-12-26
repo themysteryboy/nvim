@@ -1,12 +1,4 @@
--- ============================================================================
--- LSP Installer：mason.nvim + mason-lspconfig.nvim
--- ============================================================================
-
-local present, mason = pcall(require, "mason")
-if not present then
-    return
-end
-
+local mason = require("mason")
 local mason_lspconfig = require("mason-lspconfig")
 local on_attach = require("lsp.handlers").on_attach
 local capabilities = require("cmp_nvim_lsp").default_capabilities()
@@ -26,12 +18,14 @@ mason_lspconfig.setup({
     automatic_enable = false,
 })
 
--- Manully laungh the installed server，giving in completion and mapping
+-- Include servers installed manually via :Mason as well.
 local installed = mason_lspconfig.get_installed_servers()
-for _, server_name in ipairs(installed) do
-    vim.lsp.config(server_name, {
+for _, server in ipairs(installed) do
+    vim.lsp.config(server, {
         capabilities = capabilities,
         on_attach = on_attach,
     })
-    vim.lsp.enable(server_name)
+end
+if #installed > 0 then
+    vim.lsp.enable(installed)
 end

@@ -1,12 +1,10 @@
-local result = vim.cmd(
-    [[
+vim.cmd([[
 set relativenumber
 set list
 set number
 set listchars=trail:·
 set exrc
 set secure
-set number
 set laststatus=2
 set shiftwidth=2
 set tabstop=2
@@ -28,8 +26,7 @@ syntax enable
 set termguicolors
 let $NVIM_TUI_ENABLE_TRUE_COLOR=1
 set t_Co=256
-]],
-    true)
+]])
 vim.opt_local.formatoptions = vim.opt_local.formatoptions - { "c", "r", "o" }
 vim.o.signcolumn = "yes"
 
@@ -48,8 +45,3 @@ vim.api.nvim_create_autocmd("FileType", {
 -- ================Color Scheme====================
 -- ================================================
 vim.o.background = "dark"
-
--- vim.cmd([[colorscheme tokyonight]])
--- vim.cmd([[colorscheme mystery]])
--- vim.cmd([[colorscheme vscode]])
--- vim.cmd([[colorscheme tokyodark]])

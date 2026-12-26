@@ -41,7 +41,35 @@ vim.keybinds.gmap("n", "<C-right>", "<cmd>vertical resize+1<CR>", vim.keybinds.o
 -- Use ESC to set nohlsearch
 vim.keybinds.gmap("n", "<ESC>", ":nohlsearch<CR>", vim.keybinds.opts)
 
--- Test code
--- vim.keybinds.gmap("n", "<leader>a", ":CompetiTestAdd<CR>", vim.keybinds.opts)
--- vim.keybinds.gmap("n", "<leader>r", ":CompetiTestRun<CR>", vim.keybinds.opts)
--- vim.keybinds.gmap("n", "<leader>d", ":CompetiTestDelete<CR>", vim.keybinds.opts)
+-- Keep mappings available before the first plugin command.
+for key, picker in pairs({
+    ff = "find_files", fw = "live_grep", fb = "buffers",
+    fh = "help_tags", fo = "oldfiles", fm = "marks",
+}) do
+    vim.keybinds.gmap("n", key, "<cmd>Telescope " .. picker .. " theme=dropdown<CR>", vim.keybinds.opts)
+end
+
+-- Exit insert mode in term
+vim.keybinds.gmap("t", "<Esc>", "<C-\\><C-n>", vim.keybinds.opts)
+-- open float term
+vim.keybinds.gmap("n", "<leader>tt", "<cmd>lua require('toggleterm').float_toggle()<CR>", vim.keybinds.opts)
+-- open or close all terms
+vim.keybinds.gmap("n", "<leader>ta", "<cmd>ToggleTermToggleAll<CR>", vim.keybinds.opts)
+
+-- K opens the hover window. A second K focuses it.
+vim.keymap.set("n", "K", function()
+    vim.lsp.buf.hover({ border = "single" })
+end, vim.keybinds.opts)
+
+local saga_commands = {
+    ["gd"] = "peek_definition",
+    ["<leader>e"] = "show_line_diagnostics",
+    ["[d"] = "diagnostic_jump_prev",
+    ["]d"] = "diagnostic_jump_next",
+    ["<leader>rn"] = "rename",
+    ["<leader>ca"] = "code_action",
+}
+for key, command in pairs(saga_commands) do
+    vim.keymap.set("n", key, "<cmd>Lspsaga " .. command .. "<CR>", vim.keybinds.opts)
+end
+vim.keymap.set("v", "<leader>ca", "<cmd>Lspsaga code_action<CR>", vim.keybinds.opts)

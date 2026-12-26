@@ -26,15 +26,31 @@ local kind_icons = {
     TypeParameter = "󰊄",
 }
 
--- luasnip setup
-local luasnip = require 'luasnip'
+-- These tables are shared across the entire completion menu.
+for kind, icon in pairs(kind_icons) do
+    kind_icons[kind] = icon .. " "
+end
+local menus = {
+    nvim_lsp = "LSP", nvim_lua = "NVIM_LUA", luasnip = "Snip",
+    buffer = "Buf", path = "Path", spell = "Spell", calc = "Calc",
+}
+local max_chars = 20
+local function format(entry, item)
+    item.kind = kind_icons[item.kind] or "nil "
+    item.menu = menus[entry.source.name]
+    local label = item.abbr
+    -- A short byte string cannot exceed the character limit.
+    if #label > max_chars then
+        local boundary = vim.str_byteindex(label, "utf-32", max_chars, false)
+        if boundary < #label then
+            item.abbr = label:sub(1, boundary) .. "…"
+        end
+    end
+    return item
+end
 
-local ELLIPSIS_CHAR = '…'
-local MAX_LABEL_WIDTH = 20
--- local MIN_LABEL_WIDTH = 5
-
--- nvim-cmp setup
-local cmp = require 'cmp'
+local luasnip = require("luasnip")
+local cmp = require("cmp")
 cmp.setup {
     snippet = {
         expand = function(args)
@@ -45,35 +61,9 @@ cmp.setup {
         completion = cmp.config.window.bordered(),
         documentation = cmp.config.window.bordered(),
     },
-    -- view = {
-    --  entries = "custom"
-    -- },
     formatting = {
         fields = { "kind", "abbr" },
-        format = function(entry, vim_item)
-            -- Kind icons
-            vim_item.kind = string.format("%s ", kind_icons[vim_item.kind])
-            -- vim_item.kind = string.format('%s %s', kind_icons[vim_item.kind], vim_item.kind) -- This concatonates the icons with the name of the item kind
-            vim_item.menu = ({
-                nvim_lsp = "LSP",
-                nvim_lua = "NVIM_LUA",
-                luasnip = "Snip",
-                buffer = "Buf",
-                path = "Path",
-                spell = "Spell",
-                calc = "Calc",
-            })[entry.source.name]
-
-            local label = vim_item.abbr
-            local truncated_label = vim.fn.strcharpart(label, 0, MAX_LABEL_WIDTH)
-            if truncated_label ~= label then
-                vim_item.abbr = truncated_label .. ELLIPSIS_CHAR
-                -- elseif string.len(label) < MIN_LABEL_WIDTH then
-                --   local padding = string.rep(' ', MIN_LABEL_WIDTH - string.len(label))
-                --   vim_item.abbr = label .. padding
-            end
-            return vim_item
-        end,
+        format = format,
     },
 
     mapping = cmp.mapping.preset.insert({

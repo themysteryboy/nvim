@@ -2,28 +2,18 @@
 -- Status line: lualine.nvim
 -- ============================================================================
 
-local function mode_alias(m)
-  local alias = {
-    normal = "NORMAL",
-    insert = "INSERT",
-    command = "COMMAND",
-    replace = "REPLACE",
-    terminal = "TERMINAL",
-    visual = "VISUAL",
-    ["v-line"] = "V-LINE",
-    ["v-block"] = "V-BLOCK",
-
-    n = "NORMAL",
-    i = "INSERT",
-    c = "COMMAND",
-    R = "REPLACE",
-    t = "TERMINAL",
-    ['\22'] = "V-BLOCK",
-    V = "V-LINE",
-    v = "VISUAL",
-  }
-
-  return alias[m] or m:upper()
+-- Lualine supplies a small, fixed set of mode names. Format each once.
+local mode_labels = {
+  n = " NORMAL ", i = " INSERT ", c = " COMMAND ", R = " REPLACE ",
+  t = " TERMINAL ", V = " V-LINE ", v = " VISUAL ", ["\22"] = " V-BLOCK ",
+}
+local function format_mode(mode)
+  local label = mode_labels[mode]
+  if not label then
+    label = " " .. mode:upper() .. " "
+    mode_labels[mode] = label
+  end
+  return label
 end
 
 require("lualine").setup({
@@ -79,9 +69,7 @@ require("lualine").setup({
     lualine_z = {
       {
         "mode",
-        fmt = function(m)
-          return " " .. mode_alias(m) .. " "
-        end,
+        fmt = format_mode,
       },
     },
   },
