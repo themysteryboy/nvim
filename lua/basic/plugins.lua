@@ -37,8 +37,6 @@ local plugins = {
             vim.cmd.colorscheme("vscode")
         end,
     },
-    { "rebelot/kanagawa.nvim", lazy = true },
-    { "folke/tokyonight.nvim", lazy = true },
 
     -- ==================== Files Tree ====================
     {
@@ -51,17 +49,16 @@ local plugins = {
     },
 
     -- ==================== LSP ====================
-    -- Mason must put its binaries on PATH before the first FileType.
+    "neovim/nvim-lspconfig",
+    "hrsh7th/cmp-nvim-lsp",
     {
         "williamboman/mason-lspconfig.nvim",
-        dependencies = {
-            "williamboman/mason.nvim",
-            "neovim/nvim-lspconfig",
-            "hrsh7th/cmp-nvim-lsp",
+        dependencies = { "williamboman/mason.nvim" },
+        cmd = {
+            "Mason", "MasonInstall", "MasonUninstall", "MasonUninstallAll",
+            "MasonLog", "MasonUpdate", "LspInstall", "LspUninstall",
         },
-        config = function()
-            require("lsp.mason")
-        end,
+        config = function() require("lsp.mason").setup() end,
     },
     {
         "nvimdev/lspsaga.nvim",
@@ -91,7 +88,6 @@ local plugins = {
         dependencies = {
             "hrsh7th/cmp-buffer",
             "hrsh7th/cmp-path",
-            "hrsh7th/cmp-cmdline",
             "hrsh7th/cmp-nvim-lua",
             "hrsh7th/cmp-calc",
             "saadparwaiz1/cmp_luasnip",
@@ -105,9 +101,7 @@ local plugins = {
         "L3MON4D3/LuaSnip",
         cmd = { "LuaSnipUnlinkCurrent", "LuaSnipListAvailable" },
         build = "make install_jsregexp",
-        dependencies = { "rafamadriz/friendly-snippets" },
     },
-    { "onsails/lspkind-nvim", lazy = true },
 
     -- ==================== Bufferline ====================
     {
@@ -138,6 +132,8 @@ local plugins = {
     -- ==================== TODO Comment ====================
     {
         "folke/todo-comments.nvim",
+        event = { "BufReadPre", "BufNewFile", "InsertEnter" },
+        cmd = { "TodoQuickFix", "TodoLocList", "TodoTelescope", "TodoFzfLua", "TodoTrouble" },
         config = function()
             require("conf.todo-comments")
         end,
@@ -172,30 +168,11 @@ local plugins = {
         end,
     },
 
-    -- ==================== Remember Last Open Location ====================
-    {
-        "ethanholz/nvim-lastplace",
-        config = function()
-            require("conf.nvim-lastplace")
-        end,
-    },
-
-    -- ==================== Color Highlighting（HEX Color blocks） ====================
-    { "RRethy/vim-hexokinase", build = "make hexokinase" },
-
     -- ==================== Indent line ====================
     {
         "lukas-reineke/indent-blankline.nvim",
         config = function()
             require("conf.indent")
-        end,
-    },
-
-    -- ==================== Search counting ====================
-    {
-        "kevinhwang91/nvim-hlslens",
-        config = function()
-            require("conf.nvim-hlslens")
         end,
     },
 
@@ -209,8 +186,17 @@ local plugins = {
     -- ==================== Markdown Preview ====================
     {
         "MeanderingProgrammer/render-markdown.nvim",
-        -- The plugin registers its own FileType callback and default settings.
-        dependencies = { "nvim-mini/mini.nvim" },
+        cmd = "RenderMarkdown",
+        -- Load on the first Markdown buffer without replaying FileType (E31).
+        init = function()
+            vim.api.nvim_create_autocmd("FileType", {
+                pattern = "markdown", once = true,
+                callback = function(ev)
+                    require("render-markdown.core.manager").attach(ev.buf)
+                end,
+            })
+        end,
+        dependencies = { "nvim-tree/nvim-web-devicons" },
     },
 
     -- =================== Git Preview Line ======================

@@ -17,6 +17,3 @@ require("todo-comments").setup(
         }
     }
 )
-
--- find TODO
-vim.keybinds.gmap("n", "<leader>ft", "<cmd>TodoTelescope theme=dropdown<CR>", vim.keybinds.opts)

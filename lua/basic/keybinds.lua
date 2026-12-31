@@ -73,3 +73,13 @@ for key, command in pairs(saga_commands) do
     vim.keymap.set("n", key, "<cmd>Lspsaga " .. command .. "<CR>", vim.keybinds.opts)
 end
 vim.keymap.set("v", "<leader>ca", "<cmd>Lspsaga code_action<CR>", vim.keybinds.opts)
+
+vim.keybinds.gmap("n", "<leader>ft", "<cmd>TodoTelescope theme=dropdown<CR>", vim.keybinds.opts)
+
+-- Retain the original search messages, counts and wrap behaviour.
+for _, key in ipairs({ "n", "N" }) do
+    vim.keymap.set("n", key, function() vim.cmd("normal! " .. vim.v.count1 .. key) end, vim.keybinds.opts)
+end
+for _, key in ipairs({ "*", "#", "g*", "g#" }) do
+    vim.keymap.set("n", key, key, vim.keybinds.opts)
+end

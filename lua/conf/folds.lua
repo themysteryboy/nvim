@@ -33,7 +33,7 @@ local function save(ev)
     local data = snapshot()
     if not data then return end
     if not table.concat(data, "\n"):find("sil! %d+,%d+fold") then
-        fn.delete(target)
+        if fn.filereadable(target) == 1 then fn.delete(target) end
         return
     end
     if fn.isdirectory(dir) == 0 then fn.mkdir(dir, "p", tonumber("700", 8)) end
@@ -89,9 +89,9 @@ local pending, syncing
 local function sync()
     pending = nil
     local buf = api.nvim_get_current_buf()
-    if syncing or not path(buf) then return end
+    if syncing then return end
     local others = peers(buf)
-    if #others == 0 then return end
+    if #others == 0 or not path(buf) then return end
     local data = snapshot()
     if not data then return end
     syncing = true
