@@ -82,8 +82,22 @@ local plugins = {
     -- ==================== Completion ====================
     {
         "hrsh7th/nvim-cmp",
-        -- Warm up after the first frame, also cover immediate input.
-        event = { "VeryLazy", "InsertEnter", "CmdlineEnter" },
+        -- Leave initial UI/LSP work alone, then warm up before normal typing.
+        -- InsertEnter still handles immediate input. Searches need no completion.
+        event = "InsertEnter",
+        init = function()
+            vim.api.nvim_create_autocmd("VimEnter", {
+                once = true,
+                callback = function()
+                    if #vim.api.nvim_list_uis() == 0 then return end
+                    vim.defer_fn(function()
+                        if not package.loaded.cmp and vim.bo.modifiable and vim.bo.buftype == "" then
+                            require("cmp")
+                        end
+                    end, 80)
+                end,
+            })
+        end,
         cmd = "CmpStatus",
         dependencies = {
             "hrsh7th/cmp-buffer",

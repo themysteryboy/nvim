@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+exec "${NVIM_PYTHON:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools/python/bin/python}" scripts/check.py "$@"

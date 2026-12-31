@@ -15,14 +15,33 @@ local function path(buf)
     end
 end
 
+-- For short, unfolded files a bounded scan is cheaper than writing a view.
+-- foldlevel() counts open folds too. Never scan an entire large file.
+local function needs_view()
+    local count = api.nvim_buf_line_count(0)
+    if not vim.wo.foldenable or count > 256 then return true end
+    for row = 1, count do
+        if fn.foldlevel(row) ~= 0 then return true end
+    end
+    return false
+end
+
 -- Capture Neovim's own ordering of nested folds, including open children.
-local function snapshot()
-    local tmp = fn.tempname()
+local function write_view(tmp)
     local previous = vim.o.viewoptions
     vim.o.viewoptions = "folds"
     local ok = pcall(vim.cmd, "silent noautocmd mkview! " .. fn.fnameescape(tmp))
     vim.o.viewoptions = previous
-    local data = ok and fn.readfile(tmp) or nil
+    return ok
+end
+
+local function snapshot()
+    if not needs_view() then
+        return { "silent! normal! zE", "setlocal foldlevel=" .. vim.wo.foldlevel,
+            "let &fdl = &fdl", "setlocal foldenable" }
+    end
+    local tmp = fn.tempname()
+    local data = write_view(tmp) and fn.readfile(tmp) or nil
     fn.delete(tmp)
     return data
 end
@@ -30,18 +49,30 @@ end
 local function save(ev)
     local target = path(ev.buf)
     if not target or vim.bo[ev.buf].modified then return end
-    local data = snapshot()
-    if not data then return end
-    if not table.concat(data, "\n"):find("sil! %d+,%d+fold") then
-        if fn.filereadable(target) == 1 then fn.delete(target) end
+    local exists = fn.filereadable(target) == 1
+    if not needs_view() then
+        if exists then fn.delete(target) end
         return
     end
+
+    -- Write once, in the destination directory, so rename is atomic.
     if fn.isdirectory(dir) == 0 then fn.mkdir(dir, "p", tonumber("700", 8)) end
     local tmp = target .. "." .. fn.getpid()
-    if fn.writefile(data, tmp) ~= 0 or fn.rename(tmp, target) ~= 0 then
-        fn.delete(tmp)
-        vim.notify_once("Could not save manual folds", vim.log.levels.WARN)
+    if write_view(tmp) then
+        local data = fn.readfile(tmp)
+        if not table.concat(data, "\n"):find("sil! %d+,%d+fold") then
+            fn.delete(tmp)
+            if exists then fn.delete(target) end
+            return
+        end
+        if exists and vim.deep_equal(fn.readfile(target), data) then
+            fn.delete(tmp)
+            return
+        end
+        if fn.rename(tmp, target) == 0 then return end
     end
+    fn.delete(tmp)
+    vim.notify_once("Could not save manual folds", vim.log.levels.WARN)
 end
 
 local function apply(data)
@@ -134,24 +165,33 @@ api.nvim_create_autocmd("CmdlineLeave", {
     end,
 })
 api.nvim_create_autocmd("WinLeave", { group = group, callback = sync })
-local unloaded = {}
-api.nvim_create_autocmd("BufWinLeave", { group = group, callback = save })
-api.nvim_create_autocmd("BufUnload", {
+-- BufUnload can immediately follow BufWinLeave. A reload via :edit can
+-- also trigger BufUnload alone, so retain that fallback.
+local unloaded, left = {}, {}
+api.nvim_create_autocmd("BufWinLeave", {
     group = group,
     callback = function(ev)
         save(ev)
+        left[ev.buf] = true
+    end,
+})
+api.nvim_create_autocmd("BufUnload", {
+    group = group,
+    callback = function(ev)
+        if not left[ev.buf] then save(ev) end
+        left[ev.buf] = nil
         unloaded[ev.buf] = true
     end,
 })
 api.nvim_create_autocmd("BufWipeout", {
     group = group,
-    callback = function(ev) unloaded[ev.buf] = nil end,
+    callback = function(ev) unloaded[ev.buf], left[ev.buf] = nil, nil end,
 })
 api.nvim_create_autocmd("BufWinEnter", {
     group = group,
     callback = function(ev)
         local reloaded = unloaded[ev.buf]
-        unloaded[ev.buf] = nil
+        unloaded[ev.buf], left[ev.buf] = nil, nil
         restore(ev, reloaded)
     end,
 })
