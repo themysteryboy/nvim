@@ -125,6 +125,30 @@ def smoke(config):
     return frames
 
 
+def relocation(config):
+    """Exercise edits while Neovim is closed, including a removed sibling."""
+    file = Path("relocate.txt")
+    file.write_text("outer {\n  inner {\n    value\n  }\n  tail\n}\ngone {\n  old\n}\n")
+    with editor(config, str(file)) as (n, _):
+        for command in ("2,4fold", "1,6fold", "7,9fold", "normal! ggzo"):
+            n.command(command)
+    file.write_text("new line\nouter {\n  inner {\n    value\n    extra\n  }\n  tail\n}\n")
+    with editor(config, str(file)) as (n, _):
+        actual = n.eval("[foldlevel(1),foldlevel(2),foldclosed(2),foldlevel(3),foldclosed(3),foldclosedend(3),foldlevel(8)]")
+        if actual != [0, 1, -1, 2, 3, 6, 1]:
+            raise RuntimeError(f"nested folds moved incorrectly: {actual}")
+
+    block = "duplicate {\n  value\n}\n"
+    file = Path("duplicate.txt")
+    file.write_text(block)
+    with editor(config, str(file)) as (n, _):
+        n.command("1,3fold")
+    file.write_text(block * 2)
+    with editor(config, str(file)) as (n, _):
+        if n.eval("foldlevel(1) + foldlevel(4)"):
+            raise RuntimeError("ambiguous fold assigned to a duplicate")
+
+
 def fold_cost(config, folded):
     # Instrument only the temporary child. Count writes made by :mkview and writefile().
     with editor(config, "test.txt") as (n, _):
@@ -142,6 +166,10 @@ def fold_cost(config, folded):
                 if file:find('/manual-folds/',1,true) then writes=writes+1 end
                 return write(data,file,...)
             end
+            -- Separate the first changed save from repeated, unchanged saves.
+            vim.api.nvim_exec_autocmds('BufWinLeave', {group='PersistManualFolds',buffer=0})
+            local initial = writes
+            writes = 0
             local times={}
             for i=1,21 do
                 local start=vim.uv.hrtime()
@@ -150,7 +178,7 @@ def fold_cost(config, folded):
             end
             vim.cmd, vim.fn.writefile = cmd, write
             table.sort(times)
-            return {times[11],writes}
+            return {times[11],writes,initial}
         """, folded)
 
 
@@ -196,13 +224,14 @@ def main():
             if diff:
                 i = diff[0]
                 raise SystemExit(f"{key}: {len(diff)} changed cells, first at {divmod(i,110)}: {a[key][i]} -> {b[key][i]}")
-        print("UI, completion, fold sync and persistence passed", flush=True)
+        relocation(after)
+        print("UI, completion, fold sync, persistence and relocation passed", flush=True)
         failures = []
         for folded in (False, True):
             x, y = [fold_cost(c, folded) for c in (before, after)]
-            if y[1] > x[1]:
+            if y[1] > x[1] or y[2] > (2 if folded else 0):
                 failures.append(("folded" if folded else "unfolded","writes"))
-            print(f"folded={folded}: save ms {x[0]:.3f}->{y[0]:.3f}, writes/21 saves {x[1]}->{y[1]}",flush=True)
+            print(f"folded={folded}: save ms {x[0]:.3f}->{y[0]:.3f}, first writes {x[2]}->{y[2]}, writes/21 repeats {x[1]}->{y[1]}",flush=True)
         print("before -> after    startup ms     RSS MiB     Lua MiB    plugins    first key ms")
         for name in ("", "test.cpp","test.py","test.go","test.md","test.html"):
             results = {before:[],after:[]}

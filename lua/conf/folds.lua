@@ -65,11 +65,13 @@ local function save(ev)
             if exists then fn.delete(target) end
             return
         end
+        local stamp = require("conf.fold_positions").stamp(ev.buf)
+        data[#data+1] = stamp
         if exists and vim.deep_equal(fn.readfile(target), data) then
             fn.delete(tmp)
             return
         end
-        if fn.rename(tmp, target) == 0 then return end
+        if fn.writefile({stamp}, tmp, "aS") == 0 and fn.rename(tmp, target) == 0 then return end
     end
     fn.delete(tmp)
     vim.notify_once("Could not save manual folds", vim.log.levels.WARN)
@@ -89,7 +91,7 @@ local function apply(data)
             vim.cmd("silent! " .. first .. "," .. last .. "fold")
         elseif line == "let &fdl = &fdl" then
             vim.wo.foldlevel = level or vim.wo.foldlevel
-        elseif action and pos and pos <= count then
+        elseif action and pos and pos >= 1 and pos <= count then
             api.nvim_win_set_cursor(0, { pos, 0 })
             vim.cmd("silent! normal! " .. action)
         elseif line:match("^%d+$") then
@@ -143,7 +145,7 @@ local function restore(ev, reloaded)
         local data = api.nvim_win_call(peer, snapshot)
         if data then apply(data) end
     elseif not vim.bo[ev.buf].modified and fn.filereadable(target) == 1 then
-        apply(fn.readfile(target))
+        apply(require("conf.fold_positions").restore(ev.buf, fn.readfile(target)))
         if peer then sync() end
     end
 end
